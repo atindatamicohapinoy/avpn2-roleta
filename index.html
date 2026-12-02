@@ -14,7 +14,7 @@
       --text-muted: #b8c2d1;
       --btn-green: #26a65b;
       --btn-green-hover: #219150;
-      --pill-bg: rgba(25, 30, 38, 0.88);
+      --pill-bg: rgba(25, 30, 38, 0.9);
       --pill-border: rgba(255, 255, 255, 0.24);
       --pill-active: #e63946;
     }
@@ -30,11 +30,78 @@
       background: linear-gradient(90deg, var(--bg-left) 0%, #dfd4c0 46%, #cbd5e1 62%, var(--bg-right) 100%);
       color: var(--text-main);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 18px 20px 28px;
+      gap: 14px;
       position: relative;
-      overflow-x: hidden;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(30, 34, 41, 0.92);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      z-index: 3;
+    }
+
+    .session-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .session-code {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .link-btn {
+      background: #2563eb;
+      border: 1px solid #3b82f6;
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .link-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .link-btn.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .link-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
     }
 
     .app-shell {
@@ -89,7 +156,7 @@
 
     .card-title {
       margin: 0;
-      font-size: clamp(17px, 2.5vw, 22px);
+      font-size: clamp(16px, 2.4vw, 21px);
       font-weight: 900;
       letter-spacing: 0.4px;
       text-transform: uppercase;
@@ -207,9 +274,10 @@
       font-size: 12px;
       color: var(--text-muted);
       text-align: center;
+      line-height: 1.4;
     }
 
-    /* Right 5 Roleta Selector Stack (Red Boxes Area) */
+    /* Right 5 Roleta Selector Stack */
     .roleta-selector {
       display: flex;
       flex-direction: column;
@@ -329,6 +397,18 @@
   </style>
 </head>
 <body>
+  <div class="top-bar">
+    <div class="session-info">
+      <span>Session Link ID:</span>
+      <span id="sessionCode" class="session-code">—</span>
+      <span id="linkNotice"></span>
+    </div>
+    <div class="top-actions">
+      <button id="createNewLinkBtn" class="link-btn" type="button">+ Create New Link</button>
+      <button id="copyCurrentLinkBtn" class="link-btn secondary" type="button">Copy Link</button>
+    </div>
+  </div>
+
   <div class="app-shell">
     <div class="left-spacer"></div>
 
@@ -376,16 +456,15 @@
     const SPREADSHEET_ID = "1XYsOMXALgutoFz1DGbH1aospqds5oq946DYDWbNx0po";
     const ROLETA_TABS = ["ROLETA 1", "ROLETA 2", "ROLETA 3", "ROLETA 4", "ROLETA 5"];
 
-    // Vibrant wheel palette similar to reference
     const COLORS = [
-      "#1d4ed8", // royal blue
-      "#22c55e", // vibrant green
-      "#eab308", // golden yellow
-      "#a855f7", // purple
-      "#06b6d4", // cyan
-      "#ef4444", // red
-      "#f97316", // orange
-      "#14b8a6"  // teal
+      "#1d4ed8",
+      "#22c55e",
+      "#eab308",
+      "#a855f7",
+      "#06b6d4",
+      "#ef4444",
+      "#f97316",
+      "#14b8a6"
     ];
 
     const canvas = document.getElementById("wheel");
@@ -396,17 +475,58 @@
     const statusText = document.getElementById("statusText");
     const pills = Array.from(document.querySelectorAll(".roleta-pill"));
 
+    const sessionCodeEl = document.getElementById("sessionCode");
+    const linkNoticeEl = document.getElementById("linkNotice");
+    const createNewLinkBtn = document.getElementById("createNewLinkBtn");
+    const copyCurrentLinkBtn = document.getElementById("copyCurrentLinkBtn");
+
     const winnerModal = document.getElementById("winnerModal");
     const modalWinnerText = document.getElementById("modalWinnerText");
     const removeWinnerBtn = document.getElementById("removeWinnerBtn");
     const keepWinnerBtn = document.getElementById("keepWinnerBtn");
 
-    let activeTab = "ROLETA 1";
+    function generateSessionId() {
+      return Math.random().toString(36).substring(2, 8).toUpperCase();
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialTab = ROLETA_TABS.includes(urlParams.get("tab")) ? urlParams.get("tab") : "ROLETA 1";
+    let sessionId = urlParams.get("session") || generateSessionId();
+
+    let activeTab = initialTab;
     let entries = [];
     let rotation = 0;
     let isSpinning = false;
     let isLoading = false;
     let currentWinner = null;
+
+    function buildShareUrl(tabName = activeTab, newSession = sessionId) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tabName);
+      url.searchParams.set("session", newSession);
+      return url.toString();
+    }
+
+    function syncUrlState(tabName = activeTab, sess = sessionId) {
+      sessionCodeEl.textContent = sess;
+      const nextUrl = buildShareUrl(tabName, sess);
+      window.history.replaceState({}, "", nextUrl);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const input = document.createElement("input");
+        input.value = text;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        document.body.removeChild(input);
+        return true;
+      }
+    }
 
     function updateControls() {
       spinBtn.disabled = isSpinning || isLoading || entries.length === 0;
@@ -439,7 +559,7 @@
         ctx.font = "700 15px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(isLoading ? "Loading names..." : "No names in Column B", cx, cy - 46);
+        ctx.fillText(isLoading ? "Loading names..." : "No names found in Sheet", cx, cy - 46);
         return;
       }
 
@@ -464,7 +584,6 @@
         ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
         ctx.stroke();
 
-        // Radial text from outer edge inward toward hub
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(startAngle + arc / 2);
@@ -483,7 +602,6 @@
     function getWinnerAtTopPointer() {
       if (entries.length === 0) return null;
       const arc = (Math.PI * 2) / entries.length;
-      // Top pointer is at -90 deg = 1.5 * PI in canvas coordinates
       const pointerAngle = (1.5 * Math.PI - rotation) % (Math.PI * 2);
       const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
       const index = Math.floor(normalized / arc) % entries.length;
@@ -540,56 +658,92 @@
       winnerModal.classList.remove("open");
     }
 
-    function parseGvizResponse(rawText) {
-      // Google Visualization returns: google.visualization.Query.setResponse({...});
-      const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?\s*$/);
-      if (!jsonMatch || !jsonMatch[1]) {
-        throw new Error("Invalid Google Sheet response. Make sure sheet is shared as 'Anyone with the link (Viewer)'.");
+    function parseCsvRows(csvText) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          row.push(field.trim());
+          field = "";
+        } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(field.trim());
+          rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function extractNamesFromRows(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return [];
+
+      let nameColIndex = 1;
+      const firstRow = rows[0] || [];
+      const headerB = (firstRow[1] || "").toLowerCase();
+      if (!headerB.includes("name")) {
+        const foundIdx = firstRow.findIndex((cell) => /name|pangalan|entry|entries/i.test(cell));
+        if (foundIdx !== -1) {
+          nameColIndex = foundIdx;
+        }
       }
 
-      const data = JSON.parse(jsonMatch[1]);
-      if (data.status === "error") {
-        const msg = data.errors?.[0]?.detailed_message || data.errors?.[0]?.message || "Sheet query error";
-        throw new Error(msg);
-      }
-
-      const rows = data.table?.rows || [];
       const names = [];
-
-      rows.forEach((row, rowIndex) => {
-        // Column A = index 0 (No.), Column B = index 1 (Names)
-        const cellB = row.c?.[1];
-        const rawVal = cellB?.f ?? cellB?.v ?? "";
-        const cleaned = String(rawVal).trim();
-
-        if (!cleaned) return;
-        // Skip header row if "Names" is in B1
-        if (rowIndex === 0 && /^names?$/i.test(cleaned)) return;
-        names.push(cleaned);
+      rows.forEach((r, idx) => {
+        const candidate = (r[nameColIndex] ?? r[1] ?? r[0] ?? "").trim();
+        if (!candidate) return;
+        if (idx === 0 && /^(no\.?|#|names?|pangalan|entry|entries)$/i.test(candidate)) return;
+        if (/^\d+$/.test(candidate) && nameColIndex === 0) return;
+        names.push(candidate);
       });
 
       return names;
     }
 
+    async function fetchSheetCsv(tabName) {
+      const encodedSheet = encodeURIComponent(tabName);
+      const exportUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&sheet=${encodedSheet}&_cb=${Date.now()}`;
+      const res = await fetch(exportUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      if (/<!doctype html>|<html/i.test(text)) {
+        throw new Error("Sheet is not public/published. Set Share to 'Anyone with the link (Viewer)' and File > Share > Publish to web.");
+      }
+      return extractNamesFromRows(parseCsvRows(text));
+    }
+
     async function pullTabFromGoogleSheet(tabName) {
       activeTab = tabName;
       isLoading = true;
+      syncUrlState(activeTab, sessionId);
       updateControls();
       drawWheel();
       statusText.textContent = `Pulling data from "${tabName}"...`;
 
-      const encodedSheet = encodeURIComponent(tabName);
-      // Select Column B explicitly so empty No. cells in Column A don't hide names
-      const query = encodeURIComponent("select B");
-      const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?sheet=${encodedSheet}&tq=${query}&tqx=out:json&_cb=${Date.now()}`;
-
       try {
-        const res = await fetch(url);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const text = await res.text();
-        entries = parseGvizResponse(text);
+        entries = await fetchSheetCsv(tabName);
         rotation = 0;
 
         const nowTime = new Date().toLocaleTimeString([], {
@@ -609,7 +763,27 @@
       }
     }
 
-    // Events
+    createNewLinkBtn.addEventListener("click", async () => {
+      sessionId = generateSessionId();
+      const newUrl = buildShareUrl(activeTab, sessionId);
+      window.history.replaceState({}, "", newUrl);
+      sessionCodeEl.textContent = sessionId;
+      await copyText(newUrl);
+      linkNoticeEl.textContent = "• New link created & copied!";
+      setTimeout(() => {
+        linkNoticeEl.textContent = "";
+      }, 3000);
+    });
+
+    copyCurrentLinkBtn.addEventListener("click", async () => {
+      const currentUrl = buildShareUrl(activeTab, sessionId);
+      await copyText(currentUrl);
+      linkNoticeEl.textContent = "• Link copied!";
+      setTimeout(() => {
+        linkNoticeEl.textContent = "";
+      }, 2500);
+    });
+
     canvas.addEventListener("click", spinWheel);
     spinBtn.addEventListener("click", spinWheel);
 
@@ -651,8 +825,8 @@
       }
     });
 
-    // Initial load on page open
-    pullTabFromGoogleSheet(ROLETA_TABS[0]);
+    syncUrlState(activeTab, sessionId);
+    pullTabFromGoogleSheet(activeTab);
   </script>
 </body>
 </html>
