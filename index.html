@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI CAN WORK DRAW — 5 Roleta</title>
+  <style>
+    :root {
+      --bg-left: #e8cfa6;
+      --bg-right: #b8c7d9;
+      --card-bg: #1e2229;
+      --card-border: #343a46;
+      --text-main: #ffffff;
+      --text-muted: #b8c2d1;
+      --btn-green: #26a65b;
+      --btn-green-hover: #219150;
+      --pill-bg: rgba(25, 30, 38, 0.88);
+      --pill-border: rgba(255, 255, 255, 0.24);
+      --pill-active: #e63946;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(90deg, var(--bg-left) 0%, #dfd4c0 46%, #cbd5e1 62%, var(--bg-right) 100%);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .left-spacer {
+      min-height: 1px;
+    }
+
+    @media (max-width: 920px) {
+      .left-spacer {
+        display: none;
+      }
+    }
+
+    /* Center Draw Card */
+    .draw-card {
+      width: min(92vw, 430px);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 20px 22px 24px;
+      box-shadow: 0 22px 55px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: clamp(17px, 2.5vw, 22px);
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+    }
+
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .refresh-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .refresh-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .active-tab-banner {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: min(76vw, 355px);
+      height: min(76vw, 355px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .top-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 26px solid #f59e0b;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .center-hub {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #1e2229;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .spin-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 10px;
+      background: var(--btn-green);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(38, 166, 91, 0.35);
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      background: var(--btn-green-hover);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status-text {
+      min-height: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Right 5 Roleta Selector Stack (Red Boxes Area) */
+    .roleta-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-self: start;
+    }
+
+    @media (max-width: 920px) {
+      .roleta-selector {
+        justify-self: center;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+    }
+
+    .roleta-pill {
+      min-width: 155px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 2px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      transition: all 0.16s ease;
+    }
+
+    .roleta-pill:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.6);
+      transform: translateX(3px);
+    }
+
+    .roleta-pill.active {
+      background: var(--pill-active);
+      border-color: #ffccd5;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(230, 57, 70, 0.45);
+    }
+
+    /* Winner Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 22, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #1e2229;
+      border: 1px solid #3c4352;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #4ade80;
+      font-weight: 800;
+    }
+
+    .modal-winner {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 12px 0 20px;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .modal-btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #2d3442;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: var(--btn-green);
+      border-color: var(--btn-green);
+    }
+
+    .modal-btn.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="left-spacer"></div>
+
+    <main class="draw-card">
+      <div class="card-header">
+        <h1 class="card-title">🎉 AI CAN WORK DRAW 🎉</h1>
+        <button id="refreshBtn" class="refresh-btn" type="button" title="Refresh data from Google Sheet">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div id="activeTabBanner" class="active-tab-banner">Active: ROLETA 1 (0 names)</div>
+
+      <div class="wheel-wrapper">
+        <div class="top-pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="420" height="420"></canvas>
+        <div class="center-hub" aria-hidden="true"></div>
+      </div>
+
+      <button id="spinBtn" class="spin-btn" type="button">SPIN THE WHEEL</button>
+      <div id="statusText" class="status-text">Ready</div>
+    </main>
+
+    <nav class="roleta-selector" aria-label="Select Roleta Tab">
+      <button class="roleta-pill active" data-sheet="ROLETA 1" type="button">ROLETA 1</button>
+      <button class="roleta-pill" data-sheet="ROLETA 2" type="button">ROLETA 2</button>
+      <button class="roleta-pill" data-sheet="ROLETA 3" type="button">ROLETA 3</button>
+      <button class="roleta-pill" data-sheet="ROLETA 4" type="button">ROLETA 4</button>
+      <button class="roleta-pill" data-sheet="ROLETA 5" type="button">ROLETA 5</button>
+    </nav>
+  </div>
+
+  <div id="winnerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalWinnerText">
+    <div class="modal-card">
+      <div class="modal-sub">🎉 Winner 🎉</div>
+      <div id="modalWinnerText" class="modal-winner">—</div>
+      <div class="modal-actions">
+        <button id="removeWinnerBtn" class="modal-btn danger" type="button">Remove from Wheel</button>
+        <button id="keepWinnerBtn" class="modal-btn primary" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SPREADSHEET_ID = "1XYsOMXALgutoFz1DGbH1aospqds5oq946DYDWbNx0po";
+    const ROLETA_TABS = ["ROLETA 1", "ROLETA 2", "ROLETA 3", "ROLETA 4", "ROLETA 5"];
+
+    // Vibrant wheel palette similar to reference
+    const COLORS = [
+      "#1d4ed8", // royal blue
+      "#22c55e", // vibrant green
+      "#eab308", // golden yellow
+      "#a855f7", // purple
+      "#06b6d4", // cyan
+      "#ef4444", // red
+      "#f97316", // orange
+      "#14b8a6"  // teal
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const activeTabBanner = document.getElementById("activeTabBanner");
+    const statusText = document.getElementById("statusText");
+    const pills = Array.from(document.querySelectorAll(".roleta-pill"));
+
+    const winnerModal = document.getElementById("winnerModal");
+    const modalWinnerText = document.getElementById("modalWinnerText");
+    const removeWinnerBtn = document.getElementById("removeWinnerBtn");
+    const keepWinnerBtn = document.getElementById("keepWinnerBtn");
+
+    let activeTab = "ROLETA 1";
+    let entries = [];
+    let rotation = 0;
+    let isSpinning = false;
+    let isLoading = false;
+    let currentWinner = null;
+
+    function updateControls() {
+      spinBtn.disabled = isSpinning || isLoading || entries.length === 0;
+      refreshBtn.disabled = isSpinning || isLoading;
+      pills.forEach((pill) => {
+        const tabName = pill.dataset.sheet;
+        pill.classList.toggle("active", tabName === activeTab);
+        pill.disabled = isSpinning || isLoading;
+      });
+      activeTabBanner.textContent = `Active: ${activeTab} (${entries.length} ${entries.length === 1 ? "name" : "names"})`;
+    }
+
+    function drawWheel() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const outerRadius = Math.min(cx, cy) - 4;
+      const innerHubRadius = 24;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (entries.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+        ctx.fillStyle = "#2b313c";
+        ctx.fill();
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(isLoading ? "Loading names..." : "No names in Column B", cx, cy - 46);
+        return;
+      }
+
+      const arc = (Math.PI * 2) / entries.length;
+      const fontSize =
+        entries.length > 70 ? 8 :
+        entries.length > 45 ? 10 :
+        entries.length > 25 ? 12 : 15;
+
+      entries.forEach((name, i) => {
+        const startAngle = rotation + i * arc;
+        const endAngle = startAngle + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, outerRadius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+
+        ctx.lineWidth = entries.length > 50 ? 0.6 : 1.2;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+        ctx.stroke();
+
+        // Radial text from outer edge inward toward hub
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arc / 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+        ctx.shadowBlur = 2;
+        const maxTextWidth = outerRadius - innerHubRadius - 18;
+        ctx.fillText(name, outerRadius - 10, 0, maxTextWidth);
+        ctx.restore();
+      });
+    }
+
+    function getWinnerAtTopPointer() {
+      if (entries.length === 0) return null;
+      const arc = (Math.PI * 2) / entries.length;
+      // Top pointer is at -90 deg = 1.5 * PI in canvas coordinates
+      const pointerAngle = (1.5 * Math.PI - rotation) % (Math.PI * 2);
+      const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+      const index = Math.floor(normalized / arc) % entries.length;
+      return entries[index];
+    }
+
+    function spinWheel() {
+      if (isSpinning || isLoading || entries.length === 0) return;
+      isSpinning = true;
+      closeModal();
+      updateControls();
+      statusText.textContent = `Spinning ${activeTab}...`;
+
+      const extraSpins = 6 + Math.random() * 5;
+      const randomOffset = Math.random() * Math.PI * 2;
+      const targetRotation = rotation + extraSpins * Math.PI * 2 + randomOffset;
+      const duration = 4500;
+      const startTime = performance.now();
+      const startRotation = rotation;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        rotation = startRotation + (targetRotation - startRotation) * eased;
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          rotation = targetRotation % (Math.PI * 2);
+          drawWheel();
+          isSpinning = false;
+          updateControls();
+
+          const winner = getWinnerAtTopPointer();
+          if (winner) {
+            currentWinner = winner;
+            statusText.textContent = `Winner (${activeTab}): ${winner}`;
+            openModal(winner);
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function openModal(winner) {
+      modalWinnerText.textContent = winner;
+      winnerModal.classList.add("open");
+    }
+
+    function closeModal() {
+      winnerModal.classList.remove("open");
+    }
+
+    function parseGvizResponse(rawText) {
+      // Google Visualization returns: google.visualization.Query.setResponse({...});
+      const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?\s*$/);
+      if (!jsonMatch || !jsonMatch[1]) {
+        throw new Error("Invalid Google Sheet response. Make sure sheet is shared as 'Anyone with the link (Viewer)'.");
+      }
+
+      const data = JSON.parse(jsonMatch[1]);
+      if (data.status === "error") {
+        const msg = data.errors?.[0]?.detailed_message || data.errors?.[0]?.message || "Sheet query error";
+        throw new Error(msg);
+      }
+
+      const rows = data.table?.rows || [];
+      const names = [];
+
+      rows.forEach((row, rowIndex) => {
+        // Column A = index 0 (No.), Column B = index 1 (Names)
+        const cellB = row.c?.[1];
+        const rawVal = cellB?.f ?? cellB?.v ?? "";
+        const cleaned = String(rawVal).trim();
+
+        if (!cleaned) return;
+        // Skip header row if "Names" is in B1
+        if (rowIndex === 0 && /^names?$/i.test(cleaned)) return;
+        names.push(cleaned);
+      });
+
+      return names;
+    }
+
+    async function pullTabFromGoogleSheet(tabName) {
+      activeTab = tabName;
+      isLoading = true;
+      updateControls();
+      drawWheel();
+      statusText.textContent = `Pulling data from "${tabName}"...`;
+
+      const encodedSheet = encodeURIComponent(tabName);
+      // Select Column B explicitly so empty No. cells in Column A don't hide names
+      const query = encodeURIComponent("select B");
+      const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?sheet=${encodedSheet}&tq=${query}&tqx=out:json&_cb=${Date.now()}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const text = await res.text();
+        entries = parseGvizResponse(text);
+        rotation = 0;
+
+        const nowTime = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        statusText.textContent = `Synced "${tabName}" (${entries.length} names) • ${nowTime}`;
+      } catch (err) {
+        console.error(err);
+        entries = [];
+        statusText.textContent = `Error (${tabName}): ${err.message}`;
+      } finally {
+        isLoading = false;
+        updateControls();
+        drawWheel();
+      }
+    }
+
+    // Events
+    canvas.addEventListener("click", spinWheel);
+    spinBtn.addEventListener("click", spinWheel);
+
+    refreshBtn.addEventListener("click", () => {
+      pullTabFromGoogleSheet(activeTab);
+    });
+
+    pills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const targetTab = pill.dataset.sheet;
+        pullTabFromGoogleSheet(targetTab);
+      });
+    });
+
+    removeWinnerBtn.addEventListener("click", () => {
+      if (currentWinner) {
+        const idx = entries.indexOf(currentWinner);
+        if (idx !== -1) {
+          entries.splice(idx, 1);
+          statusText.textContent = `Removed "${currentWinner}" from ${activeTab}`;
+        }
+      }
+      closeModal();
+      updateControls();
+      drawWheel();
+    });
+
+    keepWinnerBtn.addEventListener("click", closeModal);
+    winnerModal.addEventListener("click", (e) => {
+      if (e.target === winnerModal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        spinWheel();
+      } else if (e.key === "Escape") {
+        closeModal();
+      }
+    });
+
+    // Initial load on page open
+    pullTabFromGoogleSheet(ROLETA_TABS[0]);
+  </script>
+</body>
+</html>
